@@ -1,0 +1,8 @@
+fastapi
+uvicorn
+pymupdf
+pypdf
+python-multipart
+httpx
+reportlab
+pytest

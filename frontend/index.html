@@ -1,0 +1,409 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>MedControl AI — Personal Doctor &amp; Medication Command Center</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=JetBrains+Mono:wght@400;500&display=swap" rel="stylesheet" />
+  <link rel="stylesheet" href="/static/styles.css" />
+</head>
+<body>
+  <div class="app-shell">
+    <!-- Sidebar Navigation -->
+    <aside class="sidebar" aria-label="Primary Navigation">
+      <div class="brand">
+        <div class="brand-icon" aria-hidden="true">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2">
+            <path d="M12 2v20M2 12h20" stroke-linecap="round" />
+            <circle cx="12" cy="12" r="9" opacity="0.25" />
+          </svg>
+        </div>
+        <div>
+          <div class="brand-title">MedControl AI</div>
+          <div class="brand-sub">Personal Doctor &amp; Rx Hub</div>
+        </div>
+      </div>
+
+      <nav class="nav-list">
+        <button class="nav-item active" data-tab="overview">
+          <span class="nav-dot"></span>
+          Command Center
+        </button>
+        <button class="nav-item" data-tab="summary">
+          <span class="nav-dot"></span>
+          PDF Report Summary
+          <span class="nav-badge" id="badge-labs">0</span>
+        </button>
+        <button class="nav-item" data-tab="diseases">
+          <span class="nav-dot"></span>
+          Disease &amp; Treatment
+          <span class="nav-badge" id="badge-conditions">0</span>
+        </button>
+        <button class="nav-item" data-tab="remedies">
+          <span class="nav-dot"></span>
+          Home Remedies &amp; Diet
+        </button>
+        <button class="nav-item" data-tab="medications">
+          <span class="nav-dot"></span>
+          Medication Expert
+          <span class="nav-badge" id="badge-meds">0</span>
+        </button>
+        <button class="nav-item" data-tab="assistant">
+          <span class="nav-dot"></span>
+          Personal Doctor Chat
+        </button>
+      </nav>
+
+      <div class="sidebar-footer">
+        <div class="adherence-mini">
+          <div class="adherence-mini-top">
+            <span>Today's Rx Adherence</span>
+            <strong id="sidebar-adherence">0%</strong>
+          </div>
+          <div class="progress-track">
+            <div class="progress-fill" id="sidebar-adherence-bar" style="width: 0%"></div>
+          </div>
+        </div>
+        <button class="btn btn-ghost btn-full" id="open-settings-btn">
+          API &amp; Privacy Settings
+        </button>
+      </div>
+    </aside>
+
+    <!-- Main Workspace -->
+    <div class="main-area">
+      <!-- Top Safety & Active Report Bar -->
+      <header class="topbar">
+        <div class="topbar-left">
+          <h1 id="page-title">Patient Health Command Center</h1>
+          <p id="active-report-label" class="muted-text">No PDF report loaded yet — upload a medical report or test a sample below.</p>
+        </div>
+        <div class="topbar-right">
+          <span class="safety-pill" title="Educational clinical assistant — consult your physician before changing medications">
+            Medical Decision Support Only • Call Emergency Services for Urgent Symptoms
+          </span>
+        </div>
+      </header>
+
+      <main class="content">
+        <!-- TAB 1: COMMAND CENTER -->
+        <section id="tab-overview" class="tab-panel active">
+          <!-- KPI Strip -->
+          <div class="kpi-grid">
+            <div class="kpi-card">
+              <div class="kpi-label">Detected Conditions</div>
+              <div class="kpi-value" id="kpi-conditions">0</div>
+              <div class="kpi-sub">Explained with treatments</div>
+            </div>
+            <div class="kpi-card">
+              <div class="kpi-label">Abnormal Lab Markers</div>
+              <div class="kpi-value text-amber" id="kpi-abnormal">0</div>
+              <div class="kpi-sub" id="kpi-labs-total">0 total markers parsed</div>
+            </div>
+            <div class="kpi-card">
+              <div class="kpi-label">Active Medications</div>
+              <div class="kpi-value text-teal" id="kpi-meds">0</div>
+              <div class="kpi-sub" id="kpi-adherence-sub">0 taken today</div>
+            </div>
+            <div class="kpi-card">
+              <div class="kpi-label">Rx Safety Alerts</div>
+              <div class="kpi-value" id="kpi-alerts">0</div>
+              <div class="kpi-sub">Interactions &amp; allergy flags</div>
+            </div>
+          </div>
+
+          <div class="two-col-grid">
+            <!-- PDF Upload & Sample Panel -->
+            <div class="card">
+              <div class="card-header">
+                <div>
+                  <h2>Analyze Medical PDF Report</h2>
+                  <p class="muted-text">Upload a lab report, discharge summary, or prescription PDF to extract summary, diseases, treatments, home remedies &amp; medication guidance.</p>
+                </div>
+              </div>
+
+              <div id="drop-zone" class="drop-zone" tabindex="0" role="button" aria-label="Upload PDF file">
+                <input type="file" id="pdf-input" accept="application/pdf,.pdf" hidden />
+                <div class="drop-icon">PDF</div>
+                <div class="drop-title">Drop your medical PDF here or click to browse</div>
+                <div class="drop-sub">Supports text-based lab panels, prescriptions &amp; clinic notes (up to 25 MB)</div>
+                <div id="selected-file-name" class="selected-file hidden"></div>
+              </div>
+
+              <div class="upload-actions">
+                <button class="btn btn-primary" id="analyze-btn" disabled>Analyze Selected PDF</button>
+                <span id="upload-status" class="status-text"></span>
+              </div>
+
+              <div class="divider"></div>
+              <h3 class="section-mini-title">Or Try a Realistic Sample Medical PDF</h3>
+              <div id="sample-reports-list" class="sample-list">
+                <div class="muted-text">Loading sample clinical reports...</div>
+              </div>
+            </div>
+
+            <!-- Patient Profile & Control Panel -->
+            <div class="card">
+              <div class="card-header">
+                <div>
+                  <h2>Patient Profile &amp; Control Panel</h2>
+                  <p class="muted-text">Your central profile controls interaction checks, allergy alerts, and personalized AI doctor guidance.</p>
+                </div>
+              </div>
+
+              <form id="profile-form" class="profile-form">
+                <div class="form-row">
+                  <label>
+                    <span>Patient Name</span>
+                    <input type="text" id="prof-name" placeholder="e.g., Sourav Kumar" />
+                  </label>
+                  <label>
+                    <span>Age</span>
+                    <input type="number" id="prof-age" min="0" max="120" placeholder="e.g., 35" />
+                  </label>
+                </div>
+                <div class="form-row">
+                  <label>
+                    <span>Gender</span>
+                    <select id="prof-gender">
+                      <option value="">Select</option>
+                      <option value="Male">Male</option>
+                      <option value="Female">Female</option>
+                      <option value="Other">Other</option>
+                    </select>
+                  </label>
+                  <label>
+                    <span>Blood Group</span>
+                    <select id="prof-blood">
+                      <option value="">Unknown</option>
+                      <option value="A+">A+</option>
+                      <option value="A-">A-</option>
+                      <option value="B+">B+</option>
+                      <option value="B-">B-</option>
+                      <option value="O+">O+</option>
+                      <option value="O-">O-</option>
+                      <option value="AB+">AB+</option>
+                      <option value="AB-">AB-</option>
+                    </select>
+                  </label>
+                </div>
+                <label>
+                  <span>Known Drug Allergies (comma-separated)</span>
+                  <input type="text" id="prof-allergies" placeholder="e.g., Penicillin, Sulfa, Ibuprofen" />
+                </label>
+                <label>
+                  <span>Baseline Vitals / Notes (BP, Weight, Goals)</span>
+                  <textarea id="prof-notes" rows="3" placeholder="e.g., Home BP 130/82 mmHg, Weight 74 kg, goal to lower HbA1c"></textarea>
+                </label>
+                <div class="form-actions">
+                  <button type="submit" class="btn btn-secondary">Save Patient Profile</button>
+                  <span id="profile-saved-msg" class="status-text text-teal"></span>
+                </div>
+              </form>
+            </div>
+          </div>
+        </section>
+
+        <!-- TAB 2: PDF REPORT SUMMARY -->
+        <section id="tab-summary" class="tab-panel">
+          <div id="summary-empty" class="card empty-state">
+            <h2>No Report Analyzed Yet</h2>
+            <p class="muted-text">Upload a PDF or load a sample clinical report in the Command Center to view a complete structured summary and lab interpretation.</p>
+            <button class="btn btn-primary" data-jump="overview">Go to Command Center</button>
+          </div>
+
+          <div id="summary-content" class="hidden">
+            <div class="card">
+              <div class="card-header">
+                <div>
+                  <span class="pill-tag">PDF Clinical Summary</span>
+                  <h2 id="sum-headline" class="mt-sm">Report Headline</h2>
+                </div>
+                <button class="btn btn-secondary" data-jump="assistant">Ask Personal Doctor About This</button>
+              </div>
+              <p id="sum-overview" class="lead-text"></p>
+              <ul id="sum-highlights" class="highlight-list"></ul>
+              <div id="sum-patient-meta" class="meta-chips"></div>
+            </div>
+
+            <div id="ai-synthesis-card" class="card hidden">
+              <div class="card-header">
+                <h2>Gemini Clinical Synthesis</h2>
+                <span class="pill-tag pill-sky">AI Enhanced</span>
+              </div>
+              <div id="ai-synthesis-body" class="markdown-body"></div>
+            </div>
+
+            <div class="card">
+              <div class="card-header">
+                <div>
+                  <h2>Extracted Lab Markers &amp; Vitals</h2>
+                  <p class="muted-text">Automatically compared against standard adult clinical reference ranges.</p>
+                </div>
+              </div>
+              <div class="table-wrap">
+                <table class="data-table">
+                  <thead>
+                    <tr>
+                      <th>Marker</th>
+                      <th>Result</th>
+                      <th>Reference Range</th>
+                      <th>Status</th>
+                      <th>Clinical Interpretation</th>
+                    </tr>
+                  </thead>
+                  <tbody id="labs-table-body"></tbody>
+                </table>
+              </div>
+            </div>
+
+            <div class="card">
+              <details>
+                <summary class="raw-toggle">View Extracted Raw PDF Text</summary>
+                <pre id="raw-pdf-text" class="raw-text-box"></pre>
+              </details>
+            </div>
+          </div>
+        </section>
+
+        <!-- TAB 3: DISEASE & TREATMENT -->
+        <section id="tab-diseases" class="tab-panel">
+          <div id="diseases-empty" class="card empty-state">
+            <h2>No Conditions Detected Yet</h2>
+            <p class="muted-text">Upload a medical PDF in the Command Center to automatically explain the diagnosed conditions, best medical treatments, and warning signs.</p>
+            <button class="btn btn-primary" data-jump="overview">Upload or Load Sample Report</button>
+          </div>
+          <div id="diseases-list" class="stack-lg"></div>
+        </section>
+
+        <!-- TAB 4: HOME REMEDIES & DIET -->
+        <section id="tab-remedies" class="tab-panel">
+          <div class="banner-info">
+            <strong>Important Distinction:</strong> Supportive home remedies and nutrition help recovery and symptom relief alongside—never as a blind replacement for—essential prescribed medications.
+          </div>
+          <div id="remedies-empty" class="card empty-state">
+            <h2>No Condition-Specific Home Care Loaded</h2>
+            <p class="muted-text">Analyze a medical PDF first to generate personalized diet plans, safe home remedies, and things to avoid.</p>
+            <button class="btn btn-primary" data-jump="overview">Upload or Load Sample Report</button>
+          </div>
+          <div id="remedies-list" class="stack-lg"></div>
+        </section>
+
+        <!-- TAB 5: MEDICATION EXPERT & CONTROL -->
+        <section id="tab-medications" class="tab-panel">
+          <div class="two-col-grid">
+            <!-- Daily Tracker & Adder -->
+            <div class="card">
+              <div class="card-header">
+                <div>
+                  <h2>Daily Medication Control &amp; Schedule</h2>
+                  <p class="muted-text">Track today's doses, add prescriptions manually, and stay on schedule.</p>
+                </div>
+                <button class="btn btn-ghost btn-sm" id="reset-today-btn">Reset Today</button>
+              </div>
+
+              <form id="add-med-form" class="inline-form">
+                <input type="text" id="new-med-name" placeholder="Medication name (e.g., Metformin)" required />
+                <input type="text" id="new-med-dose" placeholder="Dosage (e.g., 500 mg)" />
+                <select id="new-med-slot">
+                  <option value="Morning">Morning</option>
+                  <option value="Afternoon">Afternoon</option>
+                  <option value="Evening">Evening</option>
+                  <option value="Bedtime">Bedtime</option>
+                </select>
+                <button type="submit" class="btn btn-primary">Add</button>
+              </form>
+
+              <div id="med-schedule-list" class="schedule-list"></div>
+            </div>
+
+            <!-- Interaction & Allergy Checker -->
+            <div class="card">
+              <div class="card-header">
+                <div>
+                  <h2>Medication Safety &amp; Interaction Checker</h2>
+                  <p class="muted-text">Automatically evaluates active medications against known drug interactions and your allergies.</p>
+                </div>
+                <button class="btn btn-secondary btn-sm" id="recheck-ix-btn">Re-Check Safety</button>
+              </div>
+              <div id="interactions-panel" class="stack-sm"></div>
+            </div>
+          </div>
+
+          <div class="card mt-lg">
+            <div class="card-header">
+              <div>
+                <h2>Medication Expert Guide</h2>
+                <p class="muted-text">How each drug works, best timing with food, side effects to watch, and missed-dose rules.</p>
+              </div>
+            </div>
+            <div id="med-expert-cards" class="med-cards-grid"></div>
+          </div>
+        </section>
+
+        <!-- TAB 6: PERSONAL DOCTOR ASSISTANT -->
+        <section id="tab-assistant" class="tab-panel">
+          <div class="card chat-shell">
+            <div class="chat-header">
+              <div>
+                <h2>Personal Doctor Assistant</h2>
+                <p class="muted-text">Grounded in your uploaded PDF report, lab values, medications, and allergy profile.</p>
+              </div>
+              <button class="btn btn-ghost btn-sm" id="clear-chat-btn">Clear Chat</button>
+            </div>
+
+            <div class="quick-prompts">
+              <button class="chip-btn" data-prompt="Summarize my PDF report in simple language.">Summarize my PDF simply</button>
+              <button class="chip-btn" data-prompt="Explain my abnormal lab results and best treatments.">Explain abnormal labs &amp; treatments</button>
+              <button class="chip-btn" data-prompt="What safe home remedies and diet plan fit my condition?">Safe home remedies &amp; diet</button>
+              <button class="chip-btn" data-prompt="Check my medications for interactions, timing, and side effects.">Check my medications &amp; timing</button>
+            </div>
+
+            <div id="chat-messages" class="chat-messages"></div>
+
+            <form id="chat-form" class="chat-input-bar">
+              <input
+                type="text"
+                id="chat-input"
+                placeholder="Ask about your report, symptoms, medications, treatments, or home remedies..."
+                autocomplete="off"
+                required
+              />
+              <button type="submit" class="btn btn-primary" id="chat-send-btn">Ask Doctor AI</button>
+            </form>
+          </div>
+        </section>
+      </main>
+    </div>
+  </div>
+
+  <!-- Settings Modal -->
+  <div id="settings-modal" class="modal hidden" role="dialog" aria-modal="true" aria-labelledby="settings-title">
+    <div class="modal-backdrop" id="settings-backdrop"></div>
+    <div class="modal-card">
+      <div class="card-header">
+        <h2 id="settings-title">API &amp; Privacy Settings</h2>
+        <button class="btn btn-ghost btn-sm" id="close-settings-btn">Close</button>
+      </div>
+      <p class="muted-text">
+        MedControl AI works 100% locally out of the box using its built-in clinical parser &amp; medical knowledge engine.
+        Optionally, add your own Gemini API key (stored only in your browser's localStorage) for free-form LLM synthesis.
+      </p>
+      <form id="settings-form" class="profile-form mt-md">
+        <label>
+          <span>Optional Gemini API Key</span>
+          <input type="password" id="gemini-key-input" placeholder="AIza..." />
+        </label>
+        <div class="form-actions">
+          <button type="submit" class="btn btn-primary">Save Settings</button>
+          <button type="button" class="btn btn-danger-ghost" id="wipe-data-btn">Reset All Local Data</button>
+        </div>
+      </form>
+    </div>
+  </div>
+
+  <script src="/static/app.js"></script>
+</body>
+</html>
